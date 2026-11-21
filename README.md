@@ -34,7 +34,7 @@ Follow these steps to run Scribly locally:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/scribly.git
+git clone https://github.com/maaz-n/scribly.git
 
 # 2. Go into the project folder
 cd scribly
