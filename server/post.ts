@@ -3,6 +3,7 @@
 import { db } from "@/db/db"
 import { AddComment, comments, CreatePost, Post, post, postLikes, user } from "@/db/schema"
 import { sanitizePostHtml } from "@/lib/sanitize"
+import { getCurrentUser } from "@/server/auth"
 import { and, eq } from "drizzle-orm"
 
 // Post bodies are stored as raw TipTap HTML. Sanitize every read so untrusted
@@ -12,9 +13,12 @@ const sanitizePost = (p: Post): Post => ({
     content: sanitizePostHtml(p.content),
 })
 
-export const createPost = async (data: CreatePost) => {
+export const createPost = async (data: Omit<CreatePost, "authorId">) => {
     try {
-        await db.insert(post).values(data)
+        const user = await getCurrentUser()
+        if (!user) return { success: false, message: "You must be signed in to publish a post." }
+
+        await db.insert(post).values({ ...data, authorId: user.id })
         return { success: true, message: "Post published!" }
 
     } catch (error) {
@@ -63,12 +67,22 @@ export const getAuthorName = async (authorId: string) => {
     return authorName
 }
 
-export const updatePost = async (postToEdit: CreatePost) => {
+export const updatePost = async (postToEdit: Omit<CreatePost, "authorId">) => {
     try {
+        const user = await getCurrentUser()
+        if (!user) return { success: false, message: "You must be signed in to edit a post." }
+
         const { id, title, content, slug, imageUrl } = postToEdit
-        if (!id) {
-            return { success: false, message: "Post not found" }
+        if (!id) return { success: false, message: "Post not found" }
+
+        const existing = await db.select().from(post).where(eq(post.id, id)).limit(1)
+        if (!existing[0]) return { success: false, message: "Post not found" }
+        if (existing[0].authorId !== user.id) {
+            return { success: false, message: "You can only edit your own posts." }
         }
+
+        // Scope the write to the owner as well, so a concurrent ownership
+        // change can never turn this into an edit of someone else's post.
         await db.update(post).set({
             title,
             content,
@@ -76,7 +90,7 @@ export const updatePost = async (postToEdit: CreatePost) => {
             imageUrl,
             updatedAt: new Date()
         })
-            .where(eq(post.id, id))
+            .where(and(eq(post.id, id), eq(post.authorId, user.id)))
         return { success: true, message: "Post updated" }
     } catch (error) {
         console.error(error)
@@ -86,7 +100,16 @@ export const updatePost = async (postToEdit: CreatePost) => {
 
 export const deletePost = async (id: string) => {
     try {
-        await db.delete(post).where(eq(post.id, id))
+        const user = await getCurrentUser()
+        if (!user) return { success: false, message: "You must be signed in to delete a post." }
+
+        const existing = await db.select().from(post).where(eq(post.id, id)).limit(1)
+        if (!existing[0]) return { success: false, message: "Post not found" }
+        if (existing[0].authorId !== user.id) {
+            return { success: false, message: "You can only delete your own posts." }
+        }
+
+        await db.delete(post).where(and(eq(post.id, id), eq(post.authorId, user.id)))
         return { success: true, message: "Post deleted!" }
     } catch (error) {
         console.error(error)
@@ -103,25 +126,39 @@ export const getPostLikes = async (postId: string) => {
     }
 }
 
-export const likePost = async (postId: string, userId: string) => {
+export const likePost = async (postId: string) => {
     try {
-        await db.insert(postLikes).values({ postId, userId })
+        const user = await getCurrentUser()
+        if (!user) return { success: false, message: "You must be signed in to like posts." }
+
+        // The unique (postId, userId) constraint makes repeated clicks harmless.
+        await db.insert(postLikes).values({ postId, userId: user.id }).onConflictDoNothing()
+        return { success: true, message: "Liked" }
     } catch (error) {
         console.error(error)
+        return { success: false, message: "Error liking the post" }
     }
 }
 
-export const unlikePost = async (postId: string, userId: string) => {
+export const unlikePost = async (postId: string) => {
     try {
-        await db.delete(postLikes).where(and(eq(postLikes.postId, postId), eq(postLikes.userId, userId)))
+        const user = await getCurrentUser()
+        if (!user) return { success: false, message: "You must be signed in to unlike posts." }
+
+        await db.delete(postLikes).where(and(eq(postLikes.postId, postId), eq(postLikes.userId, user.id)))
+        return { success: true, message: "Unliked" }
     } catch (error) {
         console.error(error)
+        return { success: false, message: "Error unliking the post" }
     }
 }
 
-export const getLikedPosts = async (userId: string) => {
+export const getLikedPosts = async () => {
+    const user = await getCurrentUser()
+    if (!user) return []
+
     try {
-        const posts = await db.select().from(postLikes).innerJoin(post, eq(postLikes.postId, post.id)).where(eq(postLikes.userId, userId))
+        const posts = await db.select().from(postLikes).innerJoin(post, eq(postLikes.postId, post.id)).where(eq(postLikes.userId, user.id))
 
         const onlyPosts = posts.map((row) => sanitizePost(row.post))
         return onlyPosts
@@ -130,11 +167,15 @@ export const getLikedPosts = async (userId: string) => {
     }
 }
 
-export const addComment = async (data: AddComment) => {
+export const addComment = async (data: Omit<AddComment, "userId">) => {
     try {
-        await db.insert(comments).values(data)
+        const user = await getCurrentUser()
+        if (!user) return { success: false, message: "You must be signed in to comment." }
+
+        await db.insert(comments).values({ ...data, userId: user.id })
         return { success: true, message: "Comment added!" }
     } catch (error) {
+        console.error(error)
         return { success: false, message: "There was an error adding the comment" }
     }
 }
@@ -150,7 +191,16 @@ export const getPostCommentsWithAuthors = async (postId: string) => {
 
 export const deleteComment = async (commentId: string) => {
     try {
-        await db.delete(comments).where(eq(comments.id, commentId))
+        const user = await getCurrentUser()
+        if (!user) return { success: false, message: "You must be signed in to delete a comment." }
+
+        const existing = await db.select().from(comments).where(eq(comments.id, commentId)).limit(1)
+        if (!existing[0]) return { success: false, message: "Comment not found" }
+        if (existing[0].userId !== user.id) {
+            return { success: false, message: "You can only delete your own comments." }
+        }
+
+        await db.delete(comments).where(and(eq(comments.id, commentId), eq(comments.userId, user.id)))
         return { success: true, message: "Comment deleted!" }
     } catch (error) {
         console.error(error)

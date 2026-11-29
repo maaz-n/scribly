@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import React, { useState } from "react"
-import { authClient } from "@/lib/auth-client"
 import { createPost } from "@/server/post"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -45,27 +44,11 @@ export default function CreateBlogPage() {
     },
   })
 
-  async function getAuthorId() {
-    const session = await authClient.getSession()
-    const authorId = session.data?.user.id
-    if (!authorId) {
-      console.error("Author not found")
-      return
-    }
-    return authorId
-  }
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
       setIsLoading(true)
-      const authorId = await getAuthorId()
-      if (!authorId) {
-        return null
-      }
-      const response = await createPost({
-        authorId,
-        ...values,
-      })
+      // The server derives the author from the session; never trust a client ID.
+      const response = await createPost(values)
 
       if (response.success) {
         toast.success(response.message)

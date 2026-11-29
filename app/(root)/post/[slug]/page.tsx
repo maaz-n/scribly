@@ -87,7 +87,6 @@ const SinglePost = async ({ params }: { params: Promise<{ slug: string }> }) => 
           likesCount={likes.length}
           likeState={likeState}
           postId={post.post.id}
-          userId={currentUser?.id}
         />
       </div>
 

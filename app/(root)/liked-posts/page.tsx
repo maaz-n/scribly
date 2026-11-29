@@ -8,7 +8,7 @@ const LikedPostsPage = async () => {
 
     const currentUser = await getCurrentUser()
     if (!currentUser) redirect("/login")
-    const likedPosts = await getLikedPosts(currentUser.id)
+    const likedPosts = await getLikedPosts()
     if (!likedPosts) return;
 
     return (

@@ -41,7 +41,7 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
         return slug
     }
 
-    const { id, authorId, title, content, imageUrl, slug } = post
+    const { id, title, content, imageUrl, slug } = post
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -56,13 +56,7 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
     async function onSubmit(values: z.infer<typeof formSchema>) {
         try {
             setIsLoading(true)
-            const response = await updatePost(
-                {
-                    id,
-                    ...values,
-                    authorId
-                }
-            )
+            const response = await updatePost({ id, ...values })
             if (response.success) {
                 toast.success(response.message)
                 router.push(`/post/${slug}`)

@@ -4,36 +4,32 @@ import React, { useState } from 'react'
 import { Button } from './ui/button'
 import { Heart } from 'lucide-react'
 import { likePost, unlikePost } from '@/server/post'
-import { redirect } from 'next/navigation'
-import { getCurrentUser } from '@/server/auth'
+import { toast } from 'sonner'
 
 interface LikeButtonProps {
     likesCount?: number,
     likeState?: boolean,
     postId: string,
-    userId?: string
 }
 
-const LikeButton = ({ likesCount, likeState, postId, userId }: LikeButtonProps) => {
+const LikeButton = ({ likesCount, likeState, postId }: LikeButtonProps) => {
 
     const [isLiked, setIsLiked] = useState(likeState ?? false)
     const [likesLocal, setLikesLocal] = useState(likesCount ?? 0)
 
     const handleLike = async () => {
-        const authenticated = await getCurrentUser()
-        if(!authenticated || !userId){
-            redirect("/login")
-        }
-        if (isLiked) {
-            await unlikePost(postId, userId)
-            setLikesLocal(likesLocal => likesLocal - 1)
-            setIsLiked(!isLiked)
-        } else {
-            await likePost(postId, userId)
-            setLikesLocal(likesLocal => likesLocal + 1)
-            setIsLiked(!isLiked)
+        // The session decides who is liking; the browser only sends the post ID.
+        const response = isLiked
+            ? await unlikePost(postId)
+            : await likePost(postId)
 
+        if (!response.success) {
+            toast.error(response.message)
+            return
         }
+
+        setIsLiked(!isLiked)
+        setLikesLocal((count) => count + (isLiked ? -1 : 1))
     }
 
     return (

@@ -14,7 +14,6 @@ import {
     FormMessage,
 } from "@/components/ui/form"
 import { addComment } from '@/server/post'
-import { getCurrentUser } from '@/server/auth'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
@@ -42,14 +41,8 @@ const AddComment = ({ postId }: AddCommentProps) => {
     async function onSubmit(values: z.infer<typeof formSchema>) {
         try {
             setIsLoading(true)
-            const authenticated = await getCurrentUser()
-            if (!authenticated) {
-                router.push("/login")
-                return;
-            }
-            const { id } = authenticated
-            const { comment } = values
-            const response = await addComment({ userId: id, postId, content: comment })
+            // Identity comes from the session on the server, not from this component.
+            const response = await addComment({ postId, content: values.comment })
             if(response.success) {
                 toast.success(response.message)
                 router.refresh()
