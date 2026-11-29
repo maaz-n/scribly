@@ -17,6 +17,7 @@ It started as a personal learning project to explore different aspects of web de
 - 🛡️ **Sanitized user content** — post HTML is filtered with DOMPurify on the server before rendering  
 - 🔑 **Server-side authorization** — ownership is verified in server actions; client-supplied user IDs are never trusted  
 - ✅ **Shared Zod validation** — the same schemas validate form input in the browser and again on the server  
+- 🔗 **Unique post URLs** — slugs are unique in the database, so no post can silently become unreachable  
 - 🌱 Built with scalability and clean code in mind  
 
 ---
@@ -64,10 +65,21 @@ yarn install
 cp .env.example .env.local
 # (Fill in your Xata DB URL, Better Auth keys, etc.)
 
-# 5. Run the development server
+# 5. Apply the database migrations
+npm run db:migrate
+
+# 6. Run the development server
 npm run dev
 # or
 yarn dev
 ```
 
 Then open http://localhost:3000 in your browser 🚀
+
+---
+
+## 🗄️ Database migrations
+
+Schema changes live in [`db/schema.ts`](db/schema.ts) and versioned SQL lives in [`drizzle/`](drizzle). After editing the schema, generate a migration with `npm run db:generate` and apply it with `npm run db:migrate`.
+
+Post slugs are unique at the database level. The first migration gives any pre-existing duplicates a unique suffix before adding the constraint, and the create/update actions turn collisions into a friendly message instead of a hidden, broken URL.

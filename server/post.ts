@@ -5,7 +5,7 @@ import { comments, Post, post, postLikes, user } from "@/db/schema"
 import { sanitizePostHtml } from "@/lib/sanitize"
 import { addCommentSchema, createPostSchema, updatePostSchema, type AddCommentInput, type CreatePostInput, type UpdatePostInput } from "@/lib/validation"
 import { getCurrentUser } from "@/server/auth"
-import { and, eq } from "drizzle-orm"
+import { and, eq, ne } from "drizzle-orm"
 
 // Post bodies are stored as raw TipTap HTML. Sanitize every read so untrusted
 // markup never crosses the server/client boundary, including into the editor.
@@ -13,6 +13,12 @@ const sanitizePost = (p: Post): Post => ({
     ...p,
     content: sanitizePostHtml(p.content),
 })
+
+const SLUG_TAKEN = "That URL slug is already taken. Try a different title."
+
+// Postgres unique-violation code, wrapped by Drizzle in `cause`.
+const isUniqueViolation = (error: unknown) =>
+    (error as { cause?: { code?: string } }).cause?.code === "23505"
 
 export const createPost = async (data: CreatePostInput) => {
     const parsed = createPostSchema.safeParse(data)
@@ -24,7 +30,12 @@ export const createPost = async (data: CreatePostInput) => {
         const user = await getCurrentUser()
         if (!user) return { success: false, message: "You must be signed in to publish a post." }
 
-        await db.insert(post).values({ ...parsed.data, authorId: user.id })
+        const created = await db.insert(post)
+            .values({ ...parsed.data, authorId: user.id })
+            .onConflictDoNothing({ target: post.slug })
+            .returning({ id: post.id })
+
+        if (created.length === 0) return { success: false, message: SLUG_TAKEN }
         return { success: true, message: "Post published!" }
 
     } catch (error) {
@@ -92,6 +103,11 @@ export const updatePost = async (postToEdit: UpdatePostInput) => {
             return { success: false, message: "You can only edit your own posts." }
         }
 
+        const conflicting = await db.select({ id: post.id }).from(post)
+            .where(and(eq(post.slug, slug), ne(post.id, id)))
+            .limit(1)
+        if (conflicting[0]) return { success: false, message: SLUG_TAKEN }
+
         // Scope the write to the owner as well, so a concurrent ownership
         // change can never turn this into an edit of someone else's post.
         await db.update(post).set({
@@ -105,6 +121,7 @@ export const updatePost = async (postToEdit: UpdatePostInput) => {
         return { success: true, message: "Post updated" }
     } catch (error) {
         console.error(error)
+        if (isUniqueViolation(error)) return { success: false, message: SLUG_TAKEN }
         return { success: false, message: "Error updating the post" }
     }
 }

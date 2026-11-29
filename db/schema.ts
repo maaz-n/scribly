@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, primaryKey, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, unique } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -71,7 +71,9 @@ export const post = pgTable("post", {
   authorId: text("authorId").notNull().references(() => user.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").$defaultFn(() => new Date()),
   updatedAt: timestamp("updated_at").$defaultFn(() => new Date()),
-})
+}, (table) => [
+  unique("post_slug_unique").on(table.slug),
+])
 
 export const postLikes = pgTable("post_likes", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
