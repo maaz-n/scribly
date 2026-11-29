@@ -2,9 +2,15 @@
 
 import { db } from "@/db/db"
 import { AddComment, comments, CreatePost, Post, post, postLikes, user } from "@/db/schema"
+import { sanitizePostHtml } from "@/lib/sanitize"
 import { and, eq } from "drizzle-orm"
 
-
+// Post bodies are stored as raw TipTap HTML. Sanitize every read so untrusted
+// markup never crosses the server/client boundary, including into the editor.
+const sanitizePost = (p: Post): Post => ({
+    ...p,
+    content: sanitizePostHtml(p.content),
+})
 
 export const createPost = async (data: CreatePost) => {
     try {
@@ -20,7 +26,10 @@ export const createPost = async (data: CreatePost) => {
 export const getPosts = async () => {
     try {
         const posts = await db.select().from(post).leftJoin(user, eq(post.authorId, user.id))
-        return posts.reverse()
+        return posts.reverse().map((row) => ({
+            ...row,
+            post: sanitizePost(row.post),
+        }))
     } catch (error) {
         console.error(error)
     }
@@ -30,7 +39,7 @@ export const getPostBySlug = async (slug: string) => {
     try {
         const requiredPost = await db.select().from(post).where(eq(post.slug, slug))
 
-        return requiredPost[0]
+        return requiredPost[0] ? sanitizePost(requiredPost[0]) : undefined
     } catch (error) {
         console.error(error)
     }
@@ -41,6 +50,8 @@ export const getPostWithAuthorBySlug = async (slug: string) => {
         const requiredPost = await db.select().from(post).leftJoin(user, eq(post.authorId, user.id)).where(eq(post.slug, slug))
 
         return requiredPost[0]
+            ? { ...requiredPost[0], post: sanitizePost(requiredPost[0].post) }
+            : undefined
     } catch (error) {
         console.error(error)
     }
@@ -112,7 +123,7 @@ export const getLikedPosts = async (userId: string) => {
     try {
         const posts = await db.select().from(postLikes).innerJoin(post, eq(postLikes.postId, post.id)).where(eq(postLikes.userId, userId))
 
-        const onlyPosts = posts.map((row) => row.post)
+        const onlyPosts = posts.map((row) => sanitizePost(row.post))
         return onlyPosts
     } catch (error) {
         console.error(error)
