@@ -1,8 +1,8 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { postFormSchema, type PostFormValues } from "@/lib/validation"
 import { useForm } from "react-hook-form"
 import {
   Form,
@@ -21,21 +21,12 @@ import RichTextEditor from "@/components/rich-text-editor"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-const formSchema = z.object({
-  imageUrl: z.url("Enter a valid URL"),
-  title: z.string().min(1),
-  slug: z.string(),
-  content: z
-    .string()
-    .min(20, "Content should be at least 20 characters")
-})
-
 export default function CreateBlogPage() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<PostFormValues>({
+    resolver: zodResolver(postFormSchema),
     defaultValues: {
       imageUrl: "",
       title: "",
@@ -44,7 +35,7 @@ export default function CreateBlogPage() {
     },
   })
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: PostFormValues) {
     try {
       setIsLoading(true)
       // The server derives the author from the session; never trust a client ID.

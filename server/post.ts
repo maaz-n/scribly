@@ -1,8 +1,9 @@
 "use server"
 
 import { db } from "@/db/db"
-import { AddComment, comments, CreatePost, Post, post, postLikes, user } from "@/db/schema"
+import { comments, Post, post, postLikes, user } from "@/db/schema"
 import { sanitizePostHtml } from "@/lib/sanitize"
+import { addCommentSchema, createPostSchema, updatePostSchema, type AddCommentInput, type CreatePostInput, type UpdatePostInput } from "@/lib/validation"
 import { getCurrentUser } from "@/server/auth"
 import { and, eq } from "drizzle-orm"
 
@@ -13,12 +14,17 @@ const sanitizePost = (p: Post): Post => ({
     content: sanitizePostHtml(p.content),
 })
 
-export const createPost = async (data: Omit<CreatePost, "authorId">) => {
+export const createPost = async (data: CreatePostInput) => {
+    const parsed = createPostSchema.safeParse(data)
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message ?? "Invalid post data" }
+    }
+
     try {
         const user = await getCurrentUser()
         if (!user) return { success: false, message: "You must be signed in to publish a post." }
 
-        await db.insert(post).values({ ...data, authorId: user.id })
+        await db.insert(post).values({ ...parsed.data, authorId: user.id })
         return { success: true, message: "Post published!" }
 
     } catch (error) {
@@ -67,12 +73,17 @@ export const getAuthorName = async (authorId: string) => {
     return authorName
 }
 
-export const updatePost = async (postToEdit: Omit<CreatePost, "authorId">) => {
+export const updatePost = async (postToEdit: UpdatePostInput) => {
+    const parsed = updatePostSchema.safeParse(postToEdit)
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message ?? "Invalid post data" }
+    }
+
     try {
         const user = await getCurrentUser()
         if (!user) return { success: false, message: "You must be signed in to edit a post." }
 
-        const { id, title, content, slug, imageUrl } = postToEdit
+        const { id, title, content, slug, imageUrl } = parsed.data
         if (!id) return { success: false, message: "Post not found" }
 
         const existing = await db.select().from(post).where(eq(post.id, id)).limit(1)
@@ -167,12 +178,17 @@ export const getLikedPosts = async () => {
     }
 }
 
-export const addComment = async (data: Omit<AddComment, "userId">) => {
+export const addComment = async (data: AddCommentInput) => {
+    const parsed = addCommentSchema.safeParse(data)
+    if (!parsed.success) {
+        return { success: false, message: parsed.error.issues[0]?.message ?? "Invalid comment" }
+    }
+
     try {
         const user = await getCurrentUser()
         if (!user) return { success: false, message: "You must be signed in to comment." }
 
-        await db.insert(comments).values({ ...data, userId: user.id })
+        await db.insert(comments).values({ ...parsed.data, userId: user.id })
         return { success: true, message: "Comment added!" }
     } catch (error) {
         console.error(error)

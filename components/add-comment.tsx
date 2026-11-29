@@ -3,8 +3,8 @@ import React, { useState } from 'react'
 import { Card } from './ui/card'
 import { Textarea } from './ui/textarea'
 import { Button } from './ui/button'
-import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { commentFormSchema, type CommentFormValues } from "@/lib/validation"
 import { useForm } from "react-hook-form"
 import {
     Form,
@@ -18,10 +18,6 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 
-const formSchema = z.object({
-    comment: z.string().min(1, "Please write a comment"),
-})
-
 interface AddCommentProps {
     postId: string
 }
@@ -31,18 +27,18 @@ const AddComment = ({ postId }: AddCommentProps) => {
     const router = useRouter()
     const [isLoading, setIsLoading] = useState(false)
 
-    const form = useForm<z.infer<typeof formSchema>>({
-        resolver: zodResolver(formSchema),
+    const form = useForm<CommentFormValues>({
+        resolver: zodResolver(commentFormSchema),
         defaultValues: {
-            comment: "",
+            content: "",
         },
     })
 
-    async function onSubmit(values: z.infer<typeof formSchema>) {
+    async function onSubmit(values: CommentFormValues) {
         try {
             setIsLoading(true)
             // Identity comes from the session on the server, not from this component.
-            const response = await addComment({ postId, content: values.comment })
+            const response = await addComment({ postId, content: values.content })
             if(response.success) {
                 toast.success(response.message)
                 router.refresh()
@@ -63,7 +59,7 @@ const AddComment = ({ postId }: AddCommentProps) => {
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                     <FormField
                         control={form.control}
-                        name="comment"
+                        name="content"
                         render={({ field }) => (
                             <FormItem>
                                 <Card className="p-4">

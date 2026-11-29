@@ -16,6 +16,7 @@ It started as a personal learning project to explore different aspects of web de
 - 📱 **Responsive Design** for desktop and mobile  
 - 🛡️ **Sanitized user content** — post HTML is filtered with DOMPurify on the server before rendering  
 - 🔑 **Server-side authorization** — ownership is verified in server actions; client-supplied user IDs are never trusted  
+- ✅ **Shared Zod validation** — the same schemas validate form input in the browser and again on the server  
 - 🌱 Built with scalability and clean code in mind  
 
 ---
@@ -38,6 +39,8 @@ Post bodies are stored as HTML produced by the TipTap editor. Every read passes 
 Filtering happens on read rather than on write, so posts written before this was added are protected too, and future sanitizer upgrades apply to all existing content automatically.
 
 Mutations resolve the current user from the Better Auth session on the server. Creating, editing and deleting a post, liking a post, and writing or deleting a comment all check permission server-side; editing/deleting is additionally scoped to the owner in the database query itself. A user ID sent by the browser is never accepted as proof of identity.
+
+Form payloads are validated twice: once in the browser for immediate feedback, then again inside every server action using the same Zod schemas from [`lib/validation.ts`](lib/validation.ts). The server schemas are strict, so extra fields cannot be smuggled into a write.
 
 ---
 

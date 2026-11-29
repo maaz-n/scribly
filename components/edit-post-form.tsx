@@ -10,8 +10,8 @@ import {
     FormLabel,
     FormMessage,
 } from "@/components/ui/form"
-import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { postFormSchema, type PostFormValues } from "@/lib/validation"
 import { useForm } from "react-hook-form"
 import { Post } from '@/db/schema'
 import { updatePost } from '@/server/post'
@@ -21,13 +21,6 @@ import RichTextEditor from './rich-text-editor'
 import { Button } from './ui/button'
 import { Loader2 } from 'lucide-react'
 
-
-const formSchema = z.object({
-    imageUrl: z.url("Enter a valid URL"),
-    title: z.string().min(1),
-    slug: z.string(),
-    content: z.string().min(20, "Content should be atleast 20 characters")
-})
 
 interface EditPostFormProps {
     post: Post
@@ -43,8 +36,8 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
 
     const { id, title, content, imageUrl, slug } = post
 
-    const form = useForm<z.infer<typeof formSchema>>({
-        resolver: zodResolver(formSchema),
+    const form = useForm<PostFormValues>({
+        resolver: zodResolver(postFormSchema),
         defaultValues: {
             imageUrl,
             title,
@@ -53,7 +46,7 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
         },
     })
 
-    async function onSubmit(values: z.infer<typeof formSchema>) {
+    async function onSubmit(values: PostFormValues) {
         try {
             setIsLoading(true)
             const response = await updatePost({ id, ...values })
