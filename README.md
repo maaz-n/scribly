@@ -14,6 +14,7 @@ It started as a personal learning project to explore different aspects of web de
 - 📂 **Database Management** with Xata + Drizzle ORM  
 - ⚡ **Fast & Scalable Frontend** using Next.js  
 - 📱 **Responsive Design** for desktop and mobile  
+- 🛡️ **Sanitized user content** — post HTML is filtered with DOMPurify on the server before rendering  
 - 🌱 Built with scalability and clean code in mind  
 
 ---
@@ -25,6 +26,15 @@ It started as a personal learning project to explore different aspects of web de
 - **ORM**: [Drizzle ORM](https://orm.drizzle.team/)  
 - **Authentication**: [Better Auth](https://better-auth.com/)  
 - **Text Editor**: [TipTap](https://tiptap.dev/)  
+- **HTML Sanitization**: [DOMPurify](https://github.com/cure53/DOMPurify) (with `jsdom` on the server)  
+
+---
+
+## 🔒 Security
+
+Post bodies are stored as HTML produced by the TipTap editor. Every read passes through a single, server-only sanitizer in [`lib/sanitize.ts`](lib/sanitize.ts) before it reaches the browser. It strips scripts, event handlers, `javascript:` URLs, SVG, forms, `data-*` attributes and unsafe CSS, while keeping the formatting the editor produces (headings, lists, quotes, code blocks and text alignment).
+
+Filtering happens on read rather than on write, so posts written before this was added are protected too, and future sanitizer upgrades apply to all existing content automatically.
 
 ---
 
