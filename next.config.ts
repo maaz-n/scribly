@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // CI runs `npm run typecheck` separately; skip the duplicate build-time check.
+  typescript: { ignoreBuildErrors: true },
   images: {
     remotePatterns: [
       {
