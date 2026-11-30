@@ -70,8 +70,8 @@ npm install
 yarn install
 
 # 4. Set up environment variables
-cp .env.example .env.local
-# (Fill in your Xata DB URL, Better Auth keys, etc.)
+cp .env.example .env
+# Fill in DATABASE_URL, BETTER_AUTH_SECRET and (optionally) Google OAuth keys.
 
 # 5. Apply the database migrations
 npm run db:migrate
