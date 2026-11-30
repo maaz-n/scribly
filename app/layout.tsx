@@ -3,6 +3,7 @@ import { Montserrat } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { CommandPaletteProvider } from "@/components/command-palette-provider";
 
 const montserratSans = Montserrat({
   variable: "--font-montserrat-sans",
@@ -29,7 +30,9 @@ export default function RootLayout({
         defaultTheme="system"
         enableSystem
         disableTransitionOnChange>
-          {children}
+          <CommandPaletteProvider>
+            {children}
+          </CommandPaletteProvider>
           <Toaster richColors/>
 
         </ThemeProvider>

@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
-import { Menu, X } from "lucide-react"
+import { Menu, Search, X } from "lucide-react"
 import { ModeSwitcher } from "./mode-switcher"
 import CreatePostButton from "./create-post-button"
 import LoginButton from "./login-button"
 import UserMenu from "./ui/user-menu"
+import { Button } from "./ui/button"
+import { useCommandPalette } from "./command-palette-provider"
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -30,6 +32,7 @@ interface NavbarProps {
 export default function Navbar({ isAuthenticated, user }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
+  const { open: openSearch } = useCommandPalette()
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10)
@@ -62,6 +65,22 @@ export default function Navbar({ isAuthenticated, user }: NavbarProps) {
 
         {/* Desktop Links */}
         <div className="hidden md:flex md:items-center gap-6">
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={openSearch}
+            className="gap-2 text-muted-foreground hover:text-foreground min-w-3xs justify-between"
+          >
+            <div className="flex gap-2 items-center">
+
+            <Search size={16} />
+            <span className="hidden lg:inline">Search</span>
+            </div>
+            <kbd className="hidden rounded border bg-muted px-1.5 text-[10px] lg:inline">ctrl + k
+            </kbd>
+          </Button>
+
           {/* nav links */}
           {navLinks.map((link) => (
             <Link
@@ -72,6 +91,8 @@ export default function Navbar({ isAuthenticated, user }: NavbarProps) {
               {link.name}
             </Link>
           ))}
+
+
 
           {/* dark/light mode */}
           <ModeSwitcher />
@@ -92,6 +113,9 @@ export default function Navbar({ isAuthenticated, user }: NavbarProps) {
 
         {/* Mobile Menu Button */}
         <div className="md:hidden flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={openSearch} aria-label="Search">
+            <Search size={20} />
+          </Button>
           <ModeSwitcher />
           <button
             className="p-2 rounded-lg hover:bg-accent"
@@ -126,6 +150,15 @@ export default function Navbar({ isAuthenticated, user }: NavbarProps) {
                   {link.name}
                 </Link>
               ))}
+              <button
+                onClick={() => {
+                  setIsOpen(false)
+                  openSearch()
+                }}
+                className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+              >
+                <Search size={16} /> Search
+              </button>
               {isAuthenticated && (
                 <CreatePostButton />
               )}
