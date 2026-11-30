@@ -99,6 +99,12 @@ export default function Navbar({ isAuthenticated, user }: NavbarProps) {
 
           {isAuthenticated ? (
             <div className="flex items-center gap-4">
+              <Link
+                href="/posts"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                My posts
+              </Link>
               <CreatePostButton />
 
               {/* user menu wrapper */}
@@ -160,7 +166,16 @@ export default function Navbar({ isAuthenticated, user }: NavbarProps) {
                 <Search size={16} /> Search
               </button>
               {isAuthenticated && (
-                <CreatePostButton />
+                <>
+                  <Link
+                    href="/posts"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    My posts
+                  </Link>
+                  <CreatePostButton />
+                </>
               )}
               {!isAuthenticated && <LoginButton />}
             </div>
