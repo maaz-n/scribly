@@ -19,6 +19,7 @@ It started as a personal learning project to explore different aspects of web de
 - ✅ **Shared Zod validation** — the same schemas validate form input in the browser and again on the server  
 - 🔗 **Unique post URLs** — slugs are unique in the database, so no post can silently become unreachable  
 - 🔎 **Full-text search** — ranked Postgres search over titles and bodies, with highlighted snippets  
+- ⌘K **Command palette** — search posts and jump to pages from a keyboard-first popup  
 - 🌱 Built with scalability and clean code in mind  
 
 ---
@@ -50,6 +51,8 @@ Form payloads are validated twice: once in the browser for immediate feedback, t
 ## 🔎 Search
 
 Explore uses Postgres full-text search instead of filtering titles in the browser. A generated, GIN-indexed `tsvector` column is built from each post's title (weighted higher) and body (HTML tags stripped). The search term lives in the `?q=` URL parameter, so results are server-rendered, shareable and survive refreshes. Matches are ranked by relevance and shown with highlighted snippets, all sanitized before rendering.
+
+Press **Ctrl+K** (or **Cmd+K**) anywhere to open the command palette. It uses the same search helper, so results and highlighting are identical, plus quick links to Explore, Create and Liked posts. The palette is built on [`cmdk`](https://cmdk.paco.me/) with keyboard navigation and a focus-trapped dialog.
 
 ---
 
