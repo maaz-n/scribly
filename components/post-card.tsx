@@ -10,9 +10,10 @@ interface PostCardProps {
   imageUrl: string
   authorName: string
   slug: string
+  snippet?: string
 }
 
-const PostCard = ({ title, content, imageUrl, authorName, slug }: PostCardProps) => {
+const PostCard = ({ title, content, imageUrl, authorName, slug, snippet }: PostCardProps) => {
   return (
     <Link href={`/post/${slug}`}>
       <motion.div
@@ -38,7 +39,7 @@ const PostCard = ({ title, content, imageUrl, authorName, slug }: PostCardProps)
             </h2>
             <div
               className="text-muted-foreground line-clamp-3"
-              dangerouslySetInnerHTML={{ __html: content }}
+              dangerouslySetInnerHTML={{ __html: snippet ?? content }}
             />
           </div>
           <p className="mt-4 text-sm font-medium text-muted-foreground">

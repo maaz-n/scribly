@@ -1,22 +1,37 @@
 "use client"
 
 import { Search } from "lucide-react"
-import React, { Dispatch, SetStateAction, useEffect, useState } from "react"
-import { Input } from "./ui/input"
+import { usePathname, useRouter } from "next/navigation"
+import React, { useEffect, useState } from "react"
 import { useDebounce } from "use-debounce"
+import { Input } from "./ui/input"
 
 interface SearchBarProps {
   className?: string
-  setSearchTerm: Dispatch<SetStateAction<string>>
+  defaultValue?: string
 }
 
-export default function SearchBar({ className, setSearchTerm }: SearchBarProps) {
-  const [value, setValue] = useState("")
+export default function SearchBar({ className, defaultValue = "" }: SearchBarProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const [value, setValue] = useState(defaultValue)
   const [debouncedValue] = useDebounce(value, 300)
 
+  // Keep the input in sync with the URL (back/forward navigation, refresh).
   useEffect(() => {
-    setSearchTerm(debouncedValue)
-  }, [debouncedValue, setSearchTerm])
+    setValue(defaultValue)
+  }, [defaultValue])
+
+  // Search state lives in ?q= so results are server-rendered and shareable.
+  useEffect(() => {
+    const query = debouncedValue.trim()
+    if (query === defaultValue.trim()) return
+
+    const params = new URLSearchParams()
+    if (query) params.set("q", query)
+    const search = params.toString()
+    router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false })
+  }, [debouncedValue, defaultValue, pathname, router])
 
   return (
     <div className={`relative w-full max-w-md ${className}`}>
@@ -25,6 +40,7 @@ export default function SearchBar({ className, setSearchTerm }: SearchBarProps) 
         type="text"
         placeholder="Search posts..."
         className="pl-10"
+        value={value}
         onChange={(e) => setValue(e.target.value)}
       />
     </div>
