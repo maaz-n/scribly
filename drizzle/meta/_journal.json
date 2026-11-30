@@ -15,6 +15,13 @@
       "when": 1796037342639,
       "tag": "0001_post_search_vector",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796055595376,
+      "tag": "0002_post_status",
+      "breakpoints": true
     }
   ]
 }

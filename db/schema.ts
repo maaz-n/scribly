@@ -84,11 +84,17 @@ export const post = pgTable("post", {
   slug: text("slug").notNull(),
   imageUrl: text("imageUrl").notNull(),
   authorId: text("authorId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  // Existing posts default to published; Drizzle adds a CHECK constraint for the enum.
+  status: text("status", { enum: ["draft", "scheduled", "published"] })
+    .notNull()
+    .default("published"),
+  scheduledFor: timestamp("scheduled_for"),
   createdAt: timestamp("created_at").$defaultFn(() => new Date()),
   updatedAt: timestamp("updated_at").$defaultFn(() => new Date()),
 }, (table) => [
   unique("post_slug_unique").on(table.slug),
   index("post_search_vector_idx").using("gin", table.searchVector),
+  index("post_status_scheduled_idx").on(table.status, table.scheduledFor),
 ])
 
 export const postLikes = pgTable("post_likes", {
