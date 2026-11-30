@@ -18,6 +18,7 @@ It started as a personal learning project to explore different aspects of web de
 - 🔑 **Server-side authorization** — ownership is verified in server actions; client-supplied user IDs are never trusted  
 - ✅ **Shared Zod validation** — the same schemas validate form input in the browser and again on the server  
 - 🔗 **Unique post URLs** — slugs are unique in the database, so no post can silently become unreachable  
+- 🔎 **Full-text search** — ranked Postgres search over titles and bodies, with highlighted snippets  
 - 🌱 Built with scalability and clean code in mind  
 
 ---
@@ -30,6 +31,7 @@ It started as a personal learning project to explore different aspects of web de
 - **Authentication**: [Better Auth](https://better-auth.com/)  
 - **Text Editor**: [TipTap](https://tiptap.dev/)  
 - **HTML Sanitization**: [DOMPurify](https://github.com/cure53/DOMPurify) (with `jsdom` on the server)  
+- **Search**: PostgreSQL full-text search (`tsvector` + GIN index)  
 
 ---
 
@@ -42,6 +44,12 @@ Filtering happens on read rather than on write, so posts written before this was
 Mutations resolve the current user from the Better Auth session on the server. Creating, editing and deleting a post, liking a post, and writing or deleting a comment all check permission server-side; editing/deleting is additionally scoped to the owner in the database query itself. A user ID sent by the browser is never accepted as proof of identity.
 
 Form payloads are validated twice: once in the browser for immediate feedback, then again inside every server action using the same Zod schemas from [`lib/validation.ts`](lib/validation.ts). The server schemas are strict, so extra fields cannot be smuggled into a write.
+
+---
+
+## 🔎 Search
+
+Explore uses Postgres full-text search instead of filtering titles in the browser. A generated, GIN-indexed `tsvector` column is built from each post's title (weighted higher) and body (HTML tags stripped). The search term lives in the `?q=` URL parameter, so results are server-rendered, shareable and survive refreshes. Matches are ranked by relevance and shown with highlighted snippets, all sanitized before rendering.
 
 ---
 
