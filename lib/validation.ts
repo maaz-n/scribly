@@ -3,10 +3,22 @@ import { z } from "zod";
 export const postStatus = z.enum(["draft", "scheduled", "published"]);
 export type PostStatus = z.infer<typeof postStatus>;
 
+// Accepts an uploaded Blob URL or the bundled placeholder path. New posts
+// start with the placeholder and can get a real cover later in the editor.
+function isImageRef(value: string) {
+  if (value.startsWith("/")) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 // Shared by the forms and the server actions. Client validation is for UX;
 // the server re-validates the same shape because a client can be bypassed.
 const postFields = z.object({
-  imageUrl: z.url("Enter a valid URL"),
+  imageUrl: z.string().min(1, "Upload a cover image.").refine(isImageRef, "Upload a cover image."),
   title: z.string().trim().min(1, "Title is required").max(200),
   slug: z.string().regex(/^[a-z0-9-]+$/, "Invalid URL slug"),
   content: z.string().min(20, "Content should be at least 20 characters"),

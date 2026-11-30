@@ -20,6 +20,12 @@ describe("createPostSchema", () => {
     expect(result.title).toBe("A real title");
   });
 
+  it("accepts the bundled placeholder cover for a post without an upload", () => {
+    expect(
+      createPostSchema.safeParse({ ...validPost, imageUrl: "/cover.png" }).success
+    ).toBe(true);
+  });
+
   it.each([
     ["invalid image URL", { imageUrl: "not-a-url" }],
     ["empty title", { title: "   " }],
