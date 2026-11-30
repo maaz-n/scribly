@@ -37,7 +37,13 @@ export const createPost = async (data: CreatePostInput) => {
             .returning({ id: post.id })
 
         if (created.length === 0) return { success: false, message: SLUG_TAKEN }
-        return { success: true, message: "Post published!" }
+
+        const messages = {
+            draft: "Draft saved!",
+            scheduled: "Post scheduled!",
+            published: "Post published!",
+        }
+        return { success: true, message: messages[parsed.data.status] }
 
     } catch (error) {
         console.error(error)
@@ -118,7 +124,7 @@ export const updatePost = async (postToEdit: UpdatePostInput) => {
         const user = await getCurrentUser()
         if (!user) return { success: false, message: "You must be signed in to edit a post." }
 
-        const { id, title, content, slug, imageUrl } = parsed.data
+        const { id, title, content, slug, imageUrl, status, scheduledFor } = parsed.data
         if (!id) return { success: false, message: "Post not found" }
 
         const existing = await db.select().from(post).where(eq(post.id, id)).limit(1)
@@ -139,6 +145,8 @@ export const updatePost = async (postToEdit: UpdatePostInput) => {
             content,
             slug,
             imageUrl,
+            status,
+            scheduledFor,
             updatedAt: new Date()
         })
             .where(and(eq(post.id, id), eq(post.authorId, user.id)))
@@ -147,6 +155,31 @@ export const updatePost = async (postToEdit: UpdatePostInput) => {
         console.error(error)
         if (isUniqueViolation(error)) return { success: false, message: SLUG_TAKEN }
         return { success: false, message: "Error updating the post" }
+    }
+}
+
+// "Publish now" for drafts and scheduled posts.
+export const publishPost = async (id: string) => {
+    try {
+        const user = await getCurrentUser()
+        if (!user) return { success: false, message: "You must be signed in to publish a post." }
+
+        const existing = await db.select().from(post).where(eq(post.id, id)).limit(1)
+        if (!existing[0]) return { success: false, message: "Post not found" }
+        if (existing[0].authorId !== user.id) {
+            return { success: false, message: "You can only publish your own posts." }
+        }
+
+        await db.update(post).set({
+            status: "published",
+            scheduledFor: null,
+            updatedAt: new Date(),
+        })
+            .where(and(eq(post.id, id), eq(post.authorId, user.id)))
+        return { success: true, message: "Post published!" }
+    } catch (error) {
+        console.error(error)
+        return { success: false, message: "Error publishing the post" }
     }
 }
 

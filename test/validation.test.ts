@@ -11,6 +11,7 @@ const validPost = {
   title: "  A real title  ",
   slug: "a-real-title",
   content: "x".repeat(40),
+  status: "published" as const,
 };
 
 describe("createPostSchema", () => {

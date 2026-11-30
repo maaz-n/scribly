@@ -50,6 +50,8 @@ const postRow = {
   content: "long enough content here",
   imageUrl: "https://example.com/a.png",
   authorId: "author-1",
+  status: "published" as const,
+  scheduledFor: null,
 };
 
 const validPostInput = {
@@ -57,6 +59,7 @@ const validPostInput = {
   slug: "a-post",
   content: "long enough content here",
   imageUrl: "https://example.com/a.png",
+  status: "published" as const,
 };
 
 describe("server action authorization", () => {
