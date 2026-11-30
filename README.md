@@ -21,6 +21,7 @@ It started as a personal learning project to explore different aspects of web de
 - ✅ **Shared Zod validation** — the same schemas validate form input in the browser and again on the server  
 - 🔗 **Unique post URLs** — slugs are unique in the database, so no post can silently become unreachable  
 - 🔎 **Full-text search** — ranked Postgres search over titles and bodies, with highlighted snippets  
+- 📅 **Drafts & scheduled publishing** — save drafts, schedule posts, or publish immediately  
 - ⌘K **Command palette** — search posts and jump to pages from a keyboard-first popup  
 - 🌱 Built with scalability and clean code in mind  
 
@@ -55,6 +56,14 @@ Form payloads are validated twice: once in the browser for immediate feedback, t
 Explore uses Postgres full-text search instead of filtering titles in the browser. A generated, GIN-indexed `tsvector` column is built from each post's title (weighted higher) and body (HTML tags stripped). The search term lives in the `?q=` URL parameter, so results are server-rendered, shareable and survive refreshes. Matches are ranked by relevance and shown with highlighted snippets, all sanitized before rendering.
 
 Press **Ctrl+K** (or **Cmd+K**) anywhere to open the command palette. It uses the same search helper, so results and highlighting are identical, plus quick links to Explore, Create and Liked posts. The palette is built on [`cmdk`](https://cmdk.paco.me/) with keyboard navigation and a focus-trapped dialog.
+
+---
+
+## 📅 Drafts & scheduling
+
+A post is either a **draft**, **scheduled**, or **published**. Public pages and search only show published posts and scheduled posts whose time has arrived — so nothing leaks early, and a delayed cron can't hide a post that's already due. Authors can see all their posts (including drafts) at `/posts`, edit them, or publish immediately with **Publish now**.
+
+Vercel calls `/api/cron/publish` hourly (configured in [`vercel.json`](vercel.json)) using `CRON_SECRET` as a Bearer token. The endpoint flips due scheduled posts to published. If you're not deploying on Vercel, call that URL on your own schedule. Set `CRON_SECRET` in production.
 
 ---
 
