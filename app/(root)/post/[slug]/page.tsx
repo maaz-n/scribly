@@ -7,25 +7,21 @@ import LikeButton from '@/components/like-button'
 import { getCurrentUser } from '@/server/auth'
 import AddComment from '@/components/add-comment'
 import CommentsList from '@/components/comments-list'
+import { notFound } from 'next/navigation'
 
 
 const SinglePost = async ({ params }: { params: Promise<{ slug: string }> }) => {
     const { slug } = await params
 
     const post = await getPostWithAuthorBySlug(slug)
-    if (!post) {
-        return (
-            <div>No post</div>
-        )
-    }
+    if (!post) notFound()
 
     const currentUser = await getCurrentUser()
 
     
     const isAuthor = currentUser?.id === post.post.authorId
 
-    const likes = await getPostLikes(post.post.id)
-    if(!likes) return;
+    const likes = (await getPostLikes(post.post.id)) ?? []
 
 
     const likeState = likes.some((like) => like.userId == currentUser?.id)
