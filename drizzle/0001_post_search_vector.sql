@@ -1,0 +1,2 @@
+ALTER TABLE "post" ADD COLUMN "search_vector" "tsvector" GENERATED ALWAYS AS (setweight(to_tsvector('english', "post"."title"), 'A') || setweight(to_tsvector('english', regexp_replace("post"."content", '<[^>]*>', ' ', 'g')), 'B')) STORED NOT NULL;--> statement-breakpoint
+CREATE INDEX "post_search_vector_idx" ON "post" USING gin ("search_vector");

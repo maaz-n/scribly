@@ -1,5 +1,13 @@
-import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, unique } from "drizzle-orm/pg-core";
+import { relations, sql, type SQL } from "drizzle-orm";
+import { boolean, customType, index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+
+// Drizzle has no native tsvector type. Postgres keeps this generated from the
+// post fields, so there is no indexer or sync job to maintain.
+const tsvector = customType<{ data: string }>({
+  dataType() {
+    return "tsvector";
+  },
+});
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -66,6 +74,13 @@ export const post = pgTable("post", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   title: text("title").notNull(),
   content: text("content").notNull(),
+  // Title matches outrank body matches; HTML tags are dropped from the body so
+  // markup tokens like "strong" never show up in results.
+  searchVector: tsvector("search_vector")
+    .notNull()
+    .generatedAlwaysAs(
+      (): SQL => sql`setweight(to_tsvector('english', ${post.title}), 'A') || setweight(to_tsvector('english', regexp_replace(${post.content}, '<[^>]*>', ' ', 'g')), 'B')`,
+    ),
   slug: text("slug").notNull(),
   imageUrl: text("imageUrl").notNull(),
   authorId: text("authorId").notNull().references(() => user.id, { onDelete: "cascade" }),
@@ -73,6 +88,7 @@ export const post = pgTable("post", {
   updatedAt: timestamp("updated_at").$defaultFn(() => new Date()),
 }, (table) => [
   unique("post_slug_unique").on(table.slug),
+  index("post_search_vector_idx").using("gin", table.searchVector),
 ])
 
 export const postLikes = pgTable("post_likes", {
