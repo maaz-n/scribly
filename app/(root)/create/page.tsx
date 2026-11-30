@@ -32,8 +32,12 @@ export default function CreateBlogPage() {
       title: "",
       slug: "",
       content: "",
+      status: "published",
+      scheduledFor: "",
     },
   })
+
+  const status = form.watch("status")
 
   async function onSubmit(values: PostFormValues) {
     try {
@@ -44,7 +48,7 @@ export default function CreateBlogPage() {
       if (response.success) {
         toast.success(response.message)
         form.reset()
-        router.push("/explore")
+        router.push(values.status === "published" ? "/explore" : "/posts")
       } else {
         toast.error(response.message)
       }
@@ -146,6 +150,43 @@ export default function CreateBlogPage() {
                 )}
               />
 
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>When to publish</FormLabel>
+                    <FormControl>
+                      <select
+                        {...field}
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      >
+                        <option value="published">Publish now</option>
+                        <option value="draft">Save as draft</option>
+                        <option value="scheduled">Schedule for later</option>
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {status === "scheduled" && (
+                <FormField
+                  control={form.control}
+                  name="scheduledFor"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Publish at</FormLabel>
+                      <FormControl>
+                        <Input type="datetime-local" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
               <Button
                 type="submit"
                 className="w-1/4 mx-auto block font-semibold"
@@ -154,10 +195,12 @@ export default function CreateBlogPage() {
                 {isLoading ? (
                   <div className="flex items-center gap-2 justify-center">
                     <Loader2 className="animate-spin" />
-                    <span>Publishing...</span>
+                    <span>Saving...</span>
                   </div>
                 ) : (
-                  <span>Publish blog</span>
+                  <span>
+                    {status === "published" ? "Publish blog" : status === "draft" ? "Save draft" : "Schedule blog"}
+                  </span>
                 )}
               </Button>
             </form>

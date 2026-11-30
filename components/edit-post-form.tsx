@@ -34,7 +34,13 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
         return slug
     }
 
-    const { id, title, content, imageUrl, slug } = post
+    const { id, title, content, imageUrl, slug, status: currentStatus, scheduledFor } = post
+
+    const toLocalInput = (date: Date | null) => {
+        if (!date) return ""
+        const pad = (n: number) => String(n).padStart(2, "0")
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+    }
 
     const form = useForm<PostFormValues>({
         resolver: zodResolver(postFormSchema),
@@ -42,9 +48,13 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
             imageUrl,
             title,
             slug,
-            content
+            content,
+            status: currentStatus,
+            scheduledFor: toLocalInput(scheduledFor),
         },
     })
+
+    const status = form.watch("status")
 
     async function onSubmit(values: PostFormValues) {
         try {
@@ -52,7 +62,7 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
             const response = await updatePost({ id, ...values })
             if (response.success) {
                 toast.success(response.message)
-                router.push(`/post/${slug}`)
+                router.push(values.status === "published" ? `/post/${slug}` : "/posts")
             } else {
                 toast.error(response.message)
             }
@@ -151,6 +161,43 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
                                 )}
                             />
 
+                            <FormField
+                                control={form.control}
+                                name="status"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>When to publish</FormLabel>
+                                        <FormControl>
+                                            <select
+                                                {...field}
+                                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                            >
+                                                <option value="published">Publish now</option>
+                                                <option value="draft">Save as draft</option>
+                                                <option value="scheduled">Schedule for later</option>
+                                            </select>
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            {status === "scheduled" && (
+                                <FormField
+                                    control={form.control}
+                                    name="scheduledFor"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Publish at</FormLabel>
+                                            <FormControl>
+                                                <Input type="datetime-local" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            )}
+
                             <Button
                                 type="submit"
                                 className="w-1/4 mx-auto block font-semibold"
@@ -159,10 +206,10 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
                                 {isLoading ? (
                                     <div className="flex items-center gap-2 justify-center">
                                         <Loader2 className="animate-spin" />
-                                        <span>Updating...</span>
+                                        <span>Saving...</span>
                                     </div>
                                 ) : (
-                                    <span>Update blog</span>
+                                    <span>Save post</span>
                                 )}
                             </Button>
                         </form>
