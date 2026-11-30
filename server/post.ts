@@ -3,9 +3,10 @@
 import { db } from "@/db/db"
 import { comments, Post, post, postLikes, user } from "@/db/schema"
 import { sanitizePostHtml } from "@/lib/sanitize"
+import { publiclyVisible } from "@/lib/post-visibility"
 import { addCommentSchema, createPostSchema, updatePostSchema, type AddCommentInput, type CreatePostInput, type UpdatePostInput } from "@/lib/validation"
 import { getCurrentUser } from "@/server/auth"
-import { and, eq, ne } from "drizzle-orm"
+import { and, desc, eq, ne } from "drizzle-orm"
 
 // Post bodies are stored as raw TipTap HTML. Sanitize every read so untrusted
 // markup never crosses the server/client boundary, including into the editor.
@@ -47,6 +48,7 @@ export const createPost = async (data: CreatePostInput) => {
 export const getPosts = async () => {
     try {
         const posts = await db.select().from(post).leftJoin(user, eq(post.authorId, user.id))
+            .where(publiclyVisible())
         return posts.reverse().map((row) => ({
             ...row,
             post: sanitizePost(row.post),
@@ -56,9 +58,15 @@ export const getPosts = async () => {
     }
 }
 
+// Used only by the edit page. Only the author may read their own draft.
 export const getPostBySlug = async (slug: string) => {
     try {
-        const requiredPost = await db.select().from(post).where(eq(post.slug, slug))
+        const user = await getCurrentUser()
+        if (!user) return undefined
+
+        const requiredPost = await db.select().from(post)
+            .where(and(eq(post.slug, slug), eq(post.authorId, user.id)))
+            .limit(1)
 
         return requiredPost[0] ? sanitizePost(requiredPost[0]) : undefined
     } catch (error) {
@@ -68,13 +76,29 @@ export const getPostBySlug = async (slug: string) => {
 
 export const getPostWithAuthorBySlug = async (slug: string) => {
     try {
-        const requiredPost = await db.select().from(post).leftJoin(user, eq(post.authorId, user.id)).where(eq(post.slug, slug))
+        const requiredPost = await db.select().from(post).leftJoin(user, eq(post.authorId, user.id))
+            .where(and(eq(post.slug, slug), publiclyVisible()))
 
         return requiredPost[0]
             ? { ...requiredPost[0], post: sanitizePost(requiredPost[0].post) }
             : undefined
     } catch (error) {
         console.error(error)
+    }
+}
+
+// Author-only list, including drafts and scheduled posts.
+export const getMyPosts = async () => {
+    const user = await getCurrentUser()
+    if (!user) return []
+
+    try {
+        return await db.select().from(post)
+            .where(eq(post.authorId, user.id))
+            .orderBy(desc(post.createdAt))
+    } catch (error) {
+        console.error(error)
+        return []
     }
 }
 
@@ -186,7 +210,8 @@ export const getLikedPosts = async () => {
     if (!user) return []
 
     try {
-        const posts = await db.select().from(postLikes).innerJoin(post, eq(postLikes.postId, post.id)).where(eq(postLikes.userId, user.id))
+        const posts = await db.select().from(postLikes).innerJoin(post, eq(postLikes.postId, post.id))
+            .where(and(eq(postLikes.userId, user.id), publiclyVisible()))
 
         const onlyPosts = posts.map((row) => sanitizePost(row.post))
         return onlyPosts

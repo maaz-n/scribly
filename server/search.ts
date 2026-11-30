@@ -3,7 +3,8 @@ import "server-only";
 import { db } from "@/db/db";
 import { post, user, type Post } from "@/db/schema";
 import { sanitizePostHtml } from "@/lib/sanitize";
-import { desc, eq, sql } from "drizzle-orm";
+import { publiclyVisible } from "@/lib/post-visibility";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 export interface SearchResult {
   post: Post;
@@ -43,7 +44,7 @@ export async function searchPosts(rawQuery: string): Promise<SearchResult[]> {
     })
     .from(post)
     .leftJoin(user, eq(post.authorId, user.id))
-    .where(sql`${post.searchVector} @@ ${toQuery()}`)
+    .where(and(sql`${post.searchVector} @@ ${toQuery()}`, publiclyVisible()))
     .orderBy(desc(rank))
     .limit(RESULT_LIMIT);
 
