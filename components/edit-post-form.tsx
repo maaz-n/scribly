@@ -19,6 +19,7 @@ import { updatePost } from '@/server/post'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import RichTextEditor from './rich-text-editor'
+import { ImageUpload } from './image-upload'
 import { Button } from './ui/button'
 import { Loader2 } from 'lucide-react'
 
@@ -112,7 +113,7 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
                                     <FormItem>
                                         <FormLabel>Image URL</FormLabel>
                                         <FormControl>
-                                            <Input placeholder="Enter image URL..." {...field} />
+                                            <ImageUpload value={field.value} onChange={field.onChange} />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>

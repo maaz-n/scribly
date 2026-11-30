@@ -18,6 +18,7 @@ import { createPost } from "@/server/post"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import RichTextEditor from "@/components/rich-text-editor"
+import { ImageUpload } from "@/components/image-upload"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -28,7 +29,7 @@ export default function CreateBlogPage() {
   const form = useForm<PostFormValues>({
     resolver: zodResolver(postFormSchema),
     defaultValues: {
-      imageUrl: "",
+      imageUrl: "/cover.png",
       title: "",
       slug: "",
       content: "",
@@ -96,7 +97,7 @@ export default function CreateBlogPage() {
                   <FormItem>
                     <FormLabel>Image URL</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter image URL..." {...field} />
+                      <ImageUpload value={field.value} onChange={field.onChange} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
