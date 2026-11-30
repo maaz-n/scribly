@@ -1,5 +1,7 @@
 # ✍️ Scribly
 
+[![CI](https://github.com/maaz-n/scribly/actions/workflows/ci.yml/badge.svg)](https://github.com/maaz-n/scribly/actions/workflows/ci.yml)
+
 Scribly is a modern blogging app built with **Next.js** that provides a clean, distraction-free writing experience powered by the **TipTap editor**.  
 It started as a personal learning project to explore different aspects of web development, but it’s also a fully functional app where users can create, format, and publish blog posts.
 
@@ -86,6 +88,19 @@ yarn dev
 ```
 
 Then open http://localhost:3000 in your browser 🚀
+
+---
+
+## 🧪 Testing
+
+```bash
+npm test           # run once
+npm run test:watch # watch mode
+npm run typecheck  # TypeScript only
+npm run lint       # ESLint
+```
+
+Tests run with [Vitest](https://vitest.dev/). They cover the shared Zod schemas, the HTML sanitizer's XSS protections, and the server actions' authorization rules (with the database and session mocked). Every push and pull request also runs lint, typecheck, tests and a production build through GitHub Actions — see the badge above.
 
 ---
 
