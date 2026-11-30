@@ -12,6 +12,7 @@ It started as a personal learning project to explore different aspects of web de
 ## 🚀 Features
 
 - 📝 **Rich Text Editor** (powered by TipTap) for a smooth writing experience  
+- 🖼️ **Image uploads** — cover images go straight from the browser to Vercel Blob  
 - 🔐 **Authentication & Authorization** with Better Auth  
 - 📂 **Database Management** with Neon + Drizzle ORM  
 - ⚡ **Fast & Scalable Frontend** using Next.js  
@@ -36,6 +37,7 @@ It started as a personal learning project to explore different aspects of web de
 - **Text Editor**: [TipTap](https://tiptap.dev/)  
 - **HTML Sanitization**: [DOMPurify](https://github.com/cure53/DOMPurify) (with `jsdom` on the server)  
 - **Search**: PostgreSQL full-text search (`tsvector` + GIN index)  
+- **Image storage**: [Vercel Blob](https://vercel.com/docs/vercel-blob)  
 
 ---
 
@@ -97,6 +99,14 @@ yarn dev
 ```
 
 Then open http://localhost:3000 in your browser 🚀
+
+---
+
+## 🖼️ Image uploads
+
+Cover images are uploaded directly from the browser to Vercel Blob — they never pass through a server function, so there is no body-size limit. The `/api/upload` route checks the Better Auth session before issuing an upload token and restricts files to JPG, PNG or WebP up to 5 MB. The resulting public URL is stored in the post's `imageUrl` column. New posts start with the bundled placeholder cover, so you can publish first and upload a real image later from the edit page.
+
+To set it up: in your Vercel project go to **Storage → Create Database → Blob**, name it `scribly-images`, choose **Public** access, and enable the read-write token env var for Production, Preview and Development. Pull the variables locally with `vercel env pull`.
 
 ---
 
