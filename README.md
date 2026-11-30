@@ -13,7 +13,7 @@ It started as a personal learning project to explore different aspects of web de
 
 - 📝 **Rich Text Editor** (powered by TipTap) for a smooth writing experience  
 - 🔐 **Authentication & Authorization** with Better Auth  
-- 📂 **Database Management** with Xata + Drizzle ORM  
+- 📂 **Database Management** with Neon + Drizzle ORM  
 - ⚡ **Fast & Scalable Frontend** using Next.js  
 - 📱 **Responsive Design** for desktop and mobile  
 - 🛡️ **Sanitized user content** — post HTML is filtered with DOMPurify on the server before rendering  
@@ -30,7 +30,7 @@ It started as a personal learning project to explore different aspects of web de
 ## 🛠️ Tech Stack
 
 - **Frontend & Backend**: [Next.js](https://nextjs.org/)  
-- **Database Hosting**: [Xata](https://lite.xata.io/)  
+- **Database Hosting**: [Neon](https://neon.tech/)  
 - **ORM**: [Drizzle ORM](https://orm.drizzle.team/)  
 - **Authentication**: [Better Auth](https://better-auth.com/)  
 - **Text Editor**: [TipTap](https://tiptap.dev/)  
