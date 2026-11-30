@@ -61,9 +61,9 @@ Press **Ctrl+K** (or **Cmd+K**) anywhere to open the command palette. It uses th
 
 ## 📅 Drafts & scheduling
 
-A post is either a **draft**, **scheduled**, or **published**. Public pages and search only show published posts and scheduled posts whose time has arrived — so nothing leaks early, and a delayed cron can't hide a post that's already due. Authors can see all their posts (including drafts) at `/posts`, edit them, or publish immediately with **Publish now**.
+A post is either a **draft**, **scheduled**, or **published**. Public pages and search ask the database on every request for published posts *and* scheduled posts whose time has arrived — so a scheduled post goes live at the exact right moment, with no background job and no status rewrite. Nothing leaks early, and nothing can be delayed by a scheduler.
 
-Vercel calls `/api/cron/publish` hourly (configured in [`vercel.json`](vercel.json)) using `CRON_SECRET` as a Bearer token. The endpoint flips due scheduled posts to published. If you're not deploying on Vercel, call that URL on your own schedule. Set `CRON_SECRET` in production.
+Authors can see all their posts (including drafts) at `/posts`, edit them, or publish immediately with **Publish now**. The UI derives a post's effective status from its scheduled time, so a post that has gone live shows as Published even though its stored status is still `scheduled`.
 
 ---
 
