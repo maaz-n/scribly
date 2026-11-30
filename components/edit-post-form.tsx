@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { postFormSchema, type PostFormValues } from "@/lib/validation"
+import { effectiveStatus } from "@/lib/post-status"
 import { useForm } from "react-hook-form"
 import { Post } from '@/db/schema'
 import { updatePost } from '@/server/post'
@@ -34,7 +35,12 @@ const EditPostForm = ({ post }: EditPostFormProps) => {
         return slug
     }
 
-    const { id, title, content, imageUrl, slug, status: currentStatus, scheduledFor } = post
+    const { id, title, content, imageUrl, slug } = post
+
+    // A due scheduled post is live already — show it as published so the form
+    // doesn't reject its (now past) scheduledFor value.
+    const currentStatus = effectiveStatus(post)
+    const scheduledFor = currentStatus === "scheduled" ? post.scheduledFor : null
 
     const toLocalInput = (date: Date | null) => {
         if (!date) return ""

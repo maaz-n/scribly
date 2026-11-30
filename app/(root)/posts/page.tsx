@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { PublishNowButton } from "@/components/publish-now-button"
+import { effectiveStatus } from "@/lib/post-status"
 import { getCurrentUser } from "@/server/auth"
 import { getMyPosts } from "@/server/post"
 
@@ -35,12 +36,15 @@ export default async function MyPostsPage() {
           <p className="py-16 text-center text-muted-foreground">You haven&apos;t written anything yet.</p>
         ) : (
           <ul className="space-y-3">
-            {posts.map((post) => (
+            {posts.map((post) => {
+              const status = effectiveStatus(post)
+
+              return (
               <li key={post.id} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <Badge variant={badges[post.status].variant}>{badges[post.status].label}</Badge>
-                    {post.status === "scheduled" && post.scheduledFor && (
+                    <Badge variant={badges[status].variant}>{badges[status].label}</Badge>
+                    {status === "scheduled" && post.scheduledFor && (
                       <span className="text-xs text-muted-foreground">
                         {post.scheduledFor.toLocaleString()}
                       </span>
@@ -49,13 +53,14 @@ export default async function MyPostsPage() {
                   <p className="mt-2 font-medium">{post.title}</p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  {post.status !== "published" && <PublishNowButton postId={post.id} />}
+                  {status !== "published" && <PublishNowButton postId={post.id} />}
                   <Link href={`/post/edit/${post.slug}`}>
                     <Button size="sm" variant="ghost">Edit</Button>
                   </Link>
                 </div>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </div>
