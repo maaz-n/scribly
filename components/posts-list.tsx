@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import SearchBar from './search-bar'
 import { Post } from '@/db/schema'
 import PostCard from './post-card'
@@ -19,11 +19,8 @@ const POSTS_PER_PAGE = 6;
 
 export default function PostsList({ posts, searchTerm }: PostsAndAuthors) {
 
+  // Remounted with `key={searchTerm}` by the page, so this resets on search.
   const [currentPage, setCurrentPage] = useState(1)
-
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [searchTerm])
 
   const startIndex = (currentPage - 1) * POSTS_PER_PAGE
   const endIndex = startIndex + POSTS_PER_PAGE
@@ -34,7 +31,7 @@ export default function PostsList({ posts, searchTerm }: PostsAndAuthors) {
 
   return (
     <>
-      <SearchBar className="mb-5 mx-auto" defaultValue={searchTerm} />
+      <SearchBar key={searchTerm} className="mb-5 mx-auto" defaultValue={searchTerm} />
       {currentPosts.length > 0 ? (
 
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">

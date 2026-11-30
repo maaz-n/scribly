@@ -28,15 +28,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [debouncedQuery] = useDebounce(query, 250)
   const [isSearching, startTransition] = useTransition()
 
-  useEffect(() => {
-    if (!open) setQuery("")
-  }, [open])
+  const visibleResults = debouncedQuery.trim() ? results : []
 
   useEffect(() => {
-    if (!debouncedQuery.trim()) {
-      setResults([])
-      return
-    }
+    if (!debouncedQuery.trim()) return
 
     let cancelled = false
     startTransition(async () => {
@@ -47,6 +42,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       cancelled = true
     }
   }, [debouncedQuery])
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setQuery("")
+      setResults([])
+    }
+    onOpenChange(nextOpen)
+  }
 
   const goTo = (href: string) => {
     onOpenChange(false)
@@ -61,7 +64,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   ]
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange}>
+    <CommandDialog open={open} onOpenChange={handleOpenChange}>
       <CommandInput
         placeholder="Search posts or type a command..."
         value={query}
@@ -72,9 +75,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           <p className="px-3 py-2 text-xs text-muted-foreground">Searching…</p>
         )}
 
-        {results.length > 0 && (
+        {visibleResults.length > 0 && (
           <CommandGroup heading="Posts">
-            {results.map(({ post, snippet }) => (
+            {visibleResults.map(({ post, snippet }) => (
               <CommandItem
                 key={post.id}
                 value={`post-${post.id}`}
@@ -93,7 +96,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </CommandGroup>
         )}
 
-        {query.trim() && !isSearching && results.length === 0 && (
+        {query.trim() && !isSearching && visibleResults.length === 0 && (
           <p className="py-6 text-center text-sm text-muted-foreground">
             No posts matched your search.
           </p>

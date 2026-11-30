@@ -43,7 +43,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
           </p>
         )}
 
-        <PostsList posts={posts} searchTerm={query} />
+        <PostsList key={query} posts={posts} searchTerm={query} />
       </div>
     </section>
   )

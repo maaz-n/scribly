@@ -17,12 +17,8 @@ export default function SearchBar({ className, defaultValue = "" }: SearchBarPro
   const [value, setValue] = useState(defaultValue)
   const [debouncedValue] = useDebounce(value, 300)
 
-  // Keep the input in sync with the URL (back/forward navigation, refresh).
-  useEffect(() => {
-    setValue(defaultValue)
-  }, [defaultValue])
-
   // Search state lives in ?q= so results are server-rendered and shareable.
+  // The parent remounts this component with `key={defaultValue}` on URL changes.
   useEffect(() => {
     const query = debouncedValue.trim()
     if (query === defaultValue.trim()) return
