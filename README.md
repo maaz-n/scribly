@@ -60,7 +60,7 @@ Press **Ctrl+K** (or **Cmd+K**) anywhere to open the command palette. It uses th
 
 ## ⚙️ Installation
 
-Follow these steps to run Scribly locally:
+Requires **Node.js 20.9+** (Next.js 16). Follow these steps to run Scribly locally:
 
 ```bash
 # 1. Clone the repository
